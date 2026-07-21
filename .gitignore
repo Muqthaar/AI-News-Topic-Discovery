@@ -1,0 +1,41 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# --- Virtual environments ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- Streamlit ---
+.streamlit/secrets.toml
+
+# --- Jupyter ---
+.ipynb_checkpoints/
+
+# --- OS / editor cruft ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- Large ML artifacts ---
+
+# Safe to exclude: app.py loads this model by name via
+# SentenceTransformer("all-MiniLM-L6-v2"), which downloads and caches
+# the weights automatically — it never reads from this local pickle.
+models/sbert_model.pkl
+
+# Uncomment these too if you don't want the dataset/other trained
+# model files tracked in git (e.g. you regenerate them from a
+# training script, or track them separately with Git LFS / DVC
+# instead). Note: unlike sbert_model.pkl above, embeddings.pkl and
+# kmeans.pkl ARE required for the app to run, so only exclude these
+# if you have another way to distribute them.
+# data/
+# models/*.pkl

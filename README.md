@@ -1,291 +1,87 @@
-# 📰 AI-Powered News Topic Discovery System
+# AI-Powered News Topic Discovery System
 
-> Discover hidden topics in news articles using Transformer-based NLP and Unsupervised Machine Learning.
+I built this to dig into a question I found genuinely interesting: can you sort news articles into topics without ever telling a model what those topics mean? No labeled training data, no fine-tuning for classification. Just sentence embeddings and unsupervised clustering, left to figure out the grouping on their own.
 
-![Python](https://img.shields.io/badge/Python-3.10-blue?style=for-the-badge&logo=python)
-![Streamlit](https://img.shields.io/badge/Streamlit-Web_App-red?style=for-the-badge&logo=streamlit)
-![Scikit-Learn](https://img.shields.io/badge/Scikit--Learn-ML-orange?style=for-the-badge&logo=scikitlearn)
-![Sentence Transformers](https://img.shields.io/badge/Sentence--BERT-NLP-green?style=for-the-badge)
+Turns out, yes. Mostly.
 
----
+This is the result: a Streamlit app that takes a news article (or a whole spreadsheet of them), figures out which of four topics it belongs to, and shows you the most similar articles it already knows about, along with a confidence score for the call it made.
 
-## 📖 Project Overview
+## What it does
 
-The **AI-Powered News Topic Discovery System** is an end-to-end Natural Language Processing (NLP) application that automatically organizes news articles into meaningful topics using **Sentence-BERT embeddings** and **K-Means clustering**.
+There are three ways to use it:
 
-Unlike traditional keyword-based categorization, this system understands the **semantic meaning** of news articles, allowing it to group related stories even when different words are used.
+- Upload a CSV of articles (it needs `Title` and `Description` columns) and get every row classified in one pass, plus a breakdown of how many landed in each topic.
+- Upload a single `.txt` file and get a prediction for just that one article.
+- Or just type a title and description in by hand if you don't have a file ready.
 
-Users can:
-- Predict the topic of a news article.
-- Find semantically similar articles.
-- Upload TXT or CSV files for batch predictions.
-- Explore topic distributions through interactive dashboards.
-- Visualize discovered clusters.
+Whichever way you go in, you get the same thing out: a predicted topic (World News, Business, Sports, or Science & Technology), a confidence score, and the five most similar articles already in the knowledge base. I wanted it to show its work rather than just hand back a label. If it says something is "Business," you can actually see the articles it thinks this one resembles and judge for yourself whether that makes sense.
 
----
+One thing I was deliberate about: the dashboard stays empty on first load. No stats, no charts, nothing in the sidebar, until you've actually run a prediction. It felt dishonest to have numbers on screen before the app had done any work.
 
-# 🚀 Features
+## How it works
 
-- Transformer-based Sentence-BERT embeddings
-- Automatic news topic discovery
-- Real-time topic prediction
-- Semantic similarity search
-- Confidence score with progress indicator
-- Interactive Plotly visualizations
-- Batch prediction using CSV files
-- TXT file support
-- Cluster visualization
-- Dataset preview
-- Responsive Streamlit web application
+Three pieces do all the work:
 
----
+**Sentence-BERT** (`all-MiniLM-L6-v2`) turns the article text into a 384-number vector. The idea behind sentence embeddings is that articles with similar *meaning* end up close together in that space, even when they don't share much vocabulary. That's the whole reason this works better than something keyword-based.
 
-# 🏗 Project Architecture
+**K-Means**, trained ahead of time on a knowledge base of articles, decides which of four clusters a new embedding falls closest to. It's worth saying plainly: K-Means has no idea what "Business" or "Sports" means. It just finds four groups of similar points. I looked at what actually ended up in each group afterward and labeled them by hand.
 
-```
-                News Dataset
-                      │
-                      ▼
-             Text Preprocessing
-                      │
-                      ▼
-         Sentence-BERT Embeddings
-                      │
-                      ▼
-             K-Means Clustering
-                      │
-          ┌───────────┴───────────┐
-          ▼                       ▼
- Topic Prediction        Similar Articles
-          │                       │
-          └───────────┬───────────┘
-                      ▼
-            Streamlit Web Application
+**Cosine similarity** between the new embedding and every embedding in the knowledge base finds the closest matches. Those matches do double duty: they're the "similar articles" list, and the similarity to the single closest one becomes the confidence score.
+
+```mermaid
+flowchart LR
+    A[Title + Description] --> B[Sentence-BERT encoder]
+    B --> C[384-dim embedding]
+    C --> D[K-Means model]
+    C --> E[Cosine similarity search]
+    D --> F[Predicted topic]
+    E --> G[Top 5 similar articles]
+    E --> H[Confidence score]
 ```
 
----
-
-# 🛠 Tech Stack
-
-| Category | Technology |
-|----------|------------|
-| Language | Python |
-| NLP | Sentence Transformers (SBERT) |
-| Machine Learning | Scikit-learn |
-| Clustering | K-Means |
-| Similarity Search | Cosine Similarity |
-| Data Processing | Pandas, NumPy |
-| Visualization | Plotly, Matplotlib |
-| Web Framework | Streamlit |
-| Model Storage | Joblib |
-
----
-
-# 📂 Project Structure
-
-```
-AI-News-Topic-Discovery/
-│
-├── data/
-│   ├── news.csv
-│   └── clustered_news.csv
-│
-├── models/
-│   ├── embeddings.pkl
-│   ├── kmeans.pkl
-│   ├── cluster_visualization.png
-│   └── topic_distribution.png
-│
-├── src/
-│   ├── preprocessing.py
-│   ├── embeddings.py
-│   ├── clustering.py
-│   └── visualization.py
-│
-├── app.py
-├── requirements.txt
-├── README.md
-└── LICENSE
-```
-
----
-
-# 📊 Dataset
-
-The project uses the **AG News Dataset**, one of the most widely used benchmark datasets for text classification.
-
-### Dataset Size
-
-- **7,600 Articles**
-- **4 News Categories**
-
-Topics include:
-
-- World News
-- Business
-- Sports
-- Science & Technology
-
----
-
-# ⚙️ Installation
-
-Clone the repository
+## Running it locally
 
 ```bash
-git clone https://github.com/yourusername/AI-News-Topic-Discovery.git
-```
+git clone <your-repo-url>
+cd <your-repo-folder>
 
-Move into the project folder
+python -m venv venv
+source venv/bin/activate      # venv\Scripts\activate on Windows
 
-```bash
-cd AI-News-Topic-Discovery
-```
-
-Install dependencies
-
-```bash
 pip install -r requirements.txt
-```
-
----
-
-# ▶️ Run the Project
-
-```bash
 streamlit run app.py
 ```
 
-The application will open automatically in your browser.
+It opens at `localhost:8501`. You'll also need `data/clustered_news.csv` and the four files under `models/` (`embeddings.pkl`, `kmeans.pkl`, and two reference charts) sitting alongside `app.py`. Those aren't produced by anything in this repo yet, so they need to be trained and dropped in separately before the app will actually start.
 
----
-
-# 💡 How It Works
-
-### Step 1
-
-Input a news article manually or upload a TXT/CSV file.
-
-↓
-
-### Step 2
-
-Sentence-BERT converts the article into a **384-dimensional semantic embedding**.
-
-↓
-
-### Step 3
-
-The trained K-Means model predicts the most appropriate topic.
-
-↓
-
-### Step 4
-
-Cosine Similarity identifies the most relevant news articles.
-
-↓
-
-### Step 5
-
-Results are displayed with:
-
-- Predicted Topic
-- Confidence Score
-- Similar Articles
-- Interactive Charts
-
----
-
-# 📈 Model Pipeline
+## Project layout
 
 ```
-News Article
-      │
-      ▼
-Sentence-BERT Embedding
-      │
-      ▼
-384-Dimensional Vector
-      │
-      ▼
-K-Means Clustering
-      │
-      ▼
-Predicted Topic
-      │
-      ▼
-Cosine Similarity
-      │
-      ▼
-Top Similar Articles
+.
+├── app.py                     the Streamlit app
+├── test.py                    a quick script for sanity-checking the raw dataset
+├── requirements.txt
+├── .gitignore
+├── image.png                  category breakdown of the raw dataset
+├── data/
+│   └── clustered_news.csv     Title, Description, and a cluster label for each article
+└── models/
+    ├── embeddings.pkl         SBERT embeddings, matched row-for-row with clustered_news.csv
+    ├── kmeans.pkl             the trained clustering model
+    ├── cluster_visualization.png
+    └── topic_distribution.png
 ```
 
----
+## A few things worth knowing
 
-# 📸 Screenshots
+- The confidence score isn't a real probability. K-Means doesn't produce one; it's the similarity to the nearest article on record, which is a decent proxy but not calibrated the way a classifier's output would be. I'd like to swap this out for something based on distance to the cluster center instead.
+- The four topics are hardcoded to match a 4-cluster model. Retrain with a different number of clusters and the topic names in `app.py` need updating to match.
+- CSV uploads need columns named exactly `Title` and `Description`, case-sensitive. No flexibility there yet.
+- `embeddings.pkl` and `clustered_news.csv` have to stay in sync — the app matches them up row by row, so regenerating one without the other quietly breaks everything downstream.
 
-Add screenshots of:
+## What I'd still like to add
 
-- Home Page
-- Topic Prediction
-- Similar Articles
-- Interactive Dashboard
-- Topic Distribution
-- Cluster Visualization
-
----
-
-# 🎯 Future Improvements
-
-- Deep Learning-based Topic Modeling
-- BERTopic Integration
-- Multi-language News Support
-- Live News API Integration
-- Dark Mode
-- User Authentication
-- Cloud Deployment
-- Docker Support
-- Explainable AI Dashboard
-- REST API
-
----
-
-# 📚 Learning Outcomes
-
-This project demonstrates practical knowledge of:
-
-- Natural Language Processing
-- Sentence Transformers
-- Text Embeddings
-- K-Means Clustering
-- Cosine Similarity
-- Dimensionality Reduction
-- Interactive Data Visualization
-- Streamlit Deployment
-- Python Project Structuring
-- Machine Learning Model Integration
-
----
-
-# 🤝 Contributing
-
-Contributions, feature requests, and suggestions are welcome.
-
-Feel free to fork this repository and submit a pull request.
-
----
-
-# 📄 License
-
-This project is licensed under the **MIT License**.
-
----
-
-# 👨‍💻 Author
-
-**Thor**
-
-Computer Science Engineering (AI & ML | Data Science)
-
-If you found this project useful, consider giving it a ⭐ on GitHub.
+- A training script that actually builds `embeddings.pkl`, `kmeans.pkl`, and the knowledge base from a raw dataset, so the whole thing is reproducible from scratch instead of assuming those files already exist
+- A proper confidence metric, as mentioned above
+- Case-insensitive column matching for CSV uploads
+- An actual test suite: `test.py` right now is just something I run manually to eyeball the data, not real automated testing
